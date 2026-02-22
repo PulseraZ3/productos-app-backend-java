@@ -14,6 +14,7 @@ import com.example.demo.model.Productos;
 import com.example.demo.repositories.ProductoImagenRepository;
 import com.example.demo.repositories.ProductoRepository;
 import com.example.demo.services.ProductoService;
+import com.example.demo.util.ProductoMapper;
 
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,7 +38,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @RestController
 @RequestMapping("/api/productos")
 public class ProductoController {
-    @Autowired 
+    @Autowired
     private final ProductoService productoService;
     @Autowired
     private final ProductoRepository repo;
@@ -83,7 +84,7 @@ public class ProductoController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
-    @GetMapping("/{estado}")
+    @GetMapping("/estado/{estado}")
     public ResponseEntity<GenericResponseDto<List<ProductoDto>>> getEstadoProductos(@PathVariable boolean estado) {
         List<ProductoDto> dto = productoService.listarEstado(estado);
         if (dto.isEmpty()) {
@@ -104,6 +105,18 @@ public class ProductoController {
         GenericResponseDto<List<ProductoDto>> response = new GenericResponseDto<>();
         response.setResponse(dto);
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @GetMapping("/detalle/{id}")
+    public ResponseEntity<ProductoDto> obtenerPorId(@PathVariable Integer id) {
+        Productos producto = productoService.buscarId(id);
+
+        if (producto == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        ProductoDto dto = ProductoMapper.toDto(producto);
+        return ResponseEntity.ok(dto);
     }
 
     @PostMapping
@@ -143,15 +156,20 @@ public class ProductoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(urls);
     }
 
-    @PostMapping("/{id}")
-    public ResponseEntity<ProductoDto> actualizarProducto(@PathVariable Integer id, @RequestBody ProductoDto dto) {
-        ProductoDto actualiazado = productoService.editar(id, dto);
-        if (actualiazado != null) {
-            return ResponseEntity.ok(actualiazado);
+    @PutMapping("/{id}")
+    public ResponseEntity<ProductoDto> actualizarProducto(
+            @PathVariable Integer id,
+            @RequestBody ProductoDto dto) {
+
+        System.out.println("ENTRÓ AL MÉTODO ACTUALIZAR");
+
+        ProductoDto actualizado = productoService.editar(id, dto);
+
+        if (actualizado != null) {
+            return ResponseEntity.ok(actualizado);
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-
     }
 
     @PutMapping("/cambiarEstado/{id}")

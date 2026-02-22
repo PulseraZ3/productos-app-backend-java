@@ -13,29 +13,38 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.model.Usuario;
+import com.example.demo.services.DetalleUsuarioService;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.Jwts.KEY;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
+
 @Service
 public class JwtService implements IJwtService {
 
-    private static final String SECRET= "mi-clave-super-larga-secreta-123456789";
+    private static final String SECRET = "mi-clave-super-larga-secreta-123456789";
     private static final Key KEY = Keys.hmacShaKeyFor(SECRET.getBytes());
+    private final DetalleUsuarioService detalleUsuarioService;
+
+    public JwtService(DetalleUsuarioService detalleUsuarioService) {
+        this.detalleUsuarioService = detalleUsuarioService;
+    }
+
     @Override
     public String generarToken(Usuario usuario, List<GrantedAuthority> authorities) {
         return Jwts.builder()
-            .id(usuario.getIdUsuario().toString())
-            .subject(usuario.getUsername())
-            .claim("Authorities", authorities
-                .stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.toList()))
+                .id(usuario.getIdUsuario().toString())
+                .subject(usuario.getUsername())
+                .claim("Authorities", authorities
+                        .stream()
+                        .map(GrantedAuthority::getAuthority)
+                        .collect(Collectors.toList()))
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + 3600000)) // 1 hora de validez
                 .signWith(KEY)
@@ -44,34 +53,42 @@ public class JwtService implements IJwtService {
 
     @Override
     public Claims obtenerClaims(String token) {
-        return Jwts.parser().verifyWith((SecretKey)KEY).build()
-        .parseSignedClaims(token).getPayload();
+        return Jwts.parser().verifyWith((SecretKey) KEY).build()
+                .parseSignedClaims(token).getPayload();
     }
+
     @Override
     public boolean tokenValido(String token) {
-        try{
+        try {
             obtenerClaims(token);
             return true;
-        }catch(Exception e){
+        } catch (Exception e) {
             return false;
         }
     }
+
     @Override
     public String extraerToken(HttpServletRequest request) {
         String header = request.getHeader("Authorization");
-        if(header != null && header.startsWith("Bearer ")){
+        if (header != null && header.startsWith("Bearer ")) {
             return header.substring(7);
         }
         return null;
     }
+
     @Override
     public void generarAutenticacion(Claims claims) {
-        List<String> authorities = claims.get("Authorities", 
-				List.class);
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities.stream().map(SimpleGrantedAuthority::new).toList());
+
+        String username = claims.getSubject();
+
+        UserDetails userDetails = detalleUsuarioService.loadUserByUsername(username);
+
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
+                userDetails,
+                null,
+                userDetails.getAuthorities());
+
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
-    
 
-    
 }

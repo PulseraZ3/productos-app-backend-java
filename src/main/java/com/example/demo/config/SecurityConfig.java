@@ -1,7 +1,6 @@
 package com.example.demo.config;
 
 import java.util.List;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,14 +19,12 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
 import com.example.demo.services.DetalleUsuarioService;
 
 @EnableMethodSecurity
 @EnableWebSecurity
 @Configuration
 public class SecurityConfig {
-
     private final DetalleUsuarioService detalleUsuarioService;
 
     public SecurityConfig(DetalleUsuarioService detalleUsuarioService) {
@@ -36,20 +33,18 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, IJwtService jwtService) throws Exception {
-        http
-                .cors(cors -> {
-                })
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll()
+        http.cors(cors -> {
+        }).csrf(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth -> auth.requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/pedidos/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/v1/distrito/**").permitAll()
+                        .requestMatchers(HttpMethod.PUT, "/api/productos/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/productos/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/productos/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/categoria/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/productos/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/productos/categoria/**").permitAll()
-                        .requestMatchers("/imagenes/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/rol/**").permitAll()
-                        .anyRequest().authenticated())
+                        .requestMatchers("/imagenes/**").permitAll().requestMatchers(HttpMethod.GET, "/api/v1/rol/**")
+                        .permitAll().anyRequest().authenticated())
                 .authenticationProvider(daoAuth())
                 .addFilterBefore(new FiltroJwtAuth(jwtService), UsernamePasswordAuthenticationFilter.class);
         return http.build();
@@ -68,25 +63,19 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration config) throws Exception {
-
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-
         CorsConfiguration configuration = new CorsConfiguration();
-
         configuration.setAllowedOrigins(List.of("http://localhost:4200"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
-
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
-
         return source;
     }
 }
